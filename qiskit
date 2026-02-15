@@ -1,0 +1,46 @@
+import numpy as np
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Statevector
+
+def quantum_fourier_transform(input_state: list[int]) -> QuantumCircuit:
+    """
+    Args:
+        input_state (list[int]): specifies the input state to be Fourier transformed.
+    """
+    qubit_count = len(input_state)
+    
+    # Initialize quantum circuit
+    qc = QuantumCircuit(qubit_count)
+    
+    # Initialize the circuit to the input state
+    for i in range(qubit_count):
+        if input_state[i] == 1:
+            qc.x(i)
+    
+    # Apply Hadamard gates and controlled rotation gates
+    for i in range(qubit_count):
+        qc.h(i)
+        for j in range(i + 1, qubit_count):
+            angle = (2 * np.pi) / (2 ** (j - i + 1))
+            qc.cp(angle, j, i)   # cp = controlled-phase, equivalent to cr1 in CUDA-Q
+    
+    return qc
+
+# The state to which the QFT operation is applied to
+input_state = [1, 0, 1]
+
+# Number of decimal points to round up the statevector to
+precision = 2
+
+# Build the circuit
+qc = quantum_fourier_transform(input_state)
+
+# Draw the quantum circuit (text diagram, like cudaq.draw)
+print("Circuit Diagram:")
+print(qc.draw(output='text'))
+
+# Get and print the statevector to the specified precision
+statevector = Statevector.from_instruction(qc)
+sv_array = np.array(statevector)
+print("\nStatevector:")
+print(np.round(sv_array, precision))
